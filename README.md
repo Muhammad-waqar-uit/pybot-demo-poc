@@ -53,11 +53,6 @@ fallback is not grounded in your files and may not know the answer. The
 knowledge search is local keyword matching, not semantic search or generated
 answers. Only add information you are comfortable including in the image.
 
-## GitHub repository metadata
-
-- **Description:** Standalone PyBot demo with a local web chat and keyword-based answers from your own Markdown and text files.
-- **Topics:** `pybot`, `python`, `chatbot`, `docker`, `knowledge-base`, `rule-based-chatbot`, `demo`
-
 ## Limits
 
 The knowledge lookup is deliberately small and dependency-free: it matches
