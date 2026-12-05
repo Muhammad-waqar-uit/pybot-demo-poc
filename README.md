@@ -2,7 +2,7 @@
 
 This standalone wrapper runs the rule-based
 [huggingface/pybot](https://github.com/huggingface/pybot) runtime in a small
-local web chat. It is not part of Civiora and does not use a language model.
+local web chat. It is not part of RAG and does not use a language model.
 
 ## Run locally with Docker Compose
 
