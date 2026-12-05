@@ -1,14 +1,10 @@
-"""Tiny HTTP front end for PyBot (huggingface/pybot).
+"""Local web chat for PyBot with keyword search over user-provided text files.
 
-PyBot is a rule-based chatbot with no model and no server: it ships only a
-terminal. This file adds the smallest possible browser interface so the
-Civiora AI panel and PyBot can be compared side by side on the same questions.
-
-It holds no chatbot logic of its own -- every reply comes from `bot.runtime`.
-Standard library only, on purpose: PyBot itself needs no packages.
+Matching passages are returned with their file paths. Questions without a
+match use PyBot's built-in rule-based runtime. No model or extra packages.
 
     GET  /        chat page
-    POST /ask     {"message": "..."} -> {"reply", "module", "ms"}
+    POST /ask     {"message": "..."} -> {"reply", "sources", "module", "ms"}
     POST /reset   forget the conversation
     GET  /health  readiness probe
 """
@@ -155,126 +151,7 @@ def ask(text: str, knowledge_dir: Path = KNOWLEDGE_DIR) -> dict:
     }
 
 
-PAGE = """<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PyBot - rule-based side chat</title>
-<style>
-  :root { color-scheme: dark; }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; min-height: 100vh; display: flex; justify-content: center;
-    background: #0b1120; color: #e2e8f0;
-    font: 14px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  }
-  main { width: 100%; max-width: 720px; padding: 28px 20px 40px; display: flex; flex-direction: column; }
-  h1 { margin: 0 0 4px; font-size: 18px; font-weight: 600; }
-  p.sub { margin: 0 0 20px; color: #94a3b8; font-size: 13px; }
-  p.sub code { color: #6ee7b7; }
-  #log { flex: 1; display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; min-height: 240px; }
-  .turn { padding: 12px 14px; border-radius: 10px; white-space: pre-wrap; word-break: break-word; }
-  .user { align-self: flex-end; max-width: 85%; background: #1d4ed8; color: #fff; }
-  .bot { align-self: flex-start; max-width: 92%; background: #111c33; border: 1px solid #1e293b; }
-  .meta { display: block; margin-top: 6px; color: #64748b; font-size: 11px; }
-  .empty { color: #64748b; font-size: 13px; }
-  form { display: flex; gap: 8px; }
-  input {
-    flex: 1; padding: 11px 13px; border-radius: 10px; color: inherit;
-    background: #0f172a; border: 1px solid #1e293b;
-  }
-  input:focus { outline: 2px solid #10b981; outline-offset: 1px; }
-  button {
-    padding: 11px 16px; border: 0; border-radius: 10px; cursor: pointer;
-    background: #10b981; color: #052e22; font-weight: 600;
-  }
-  button.ghost { background: transparent; border: 1px solid #1e293b; color: #94a3b8; font-weight: 500; }
-  button:disabled { opacity: .55; cursor: progress; }
-</style>
-</head>
-<body>
-<main>
-  <h1>PyBot &mdash; rule-based side chat</h1>
-  <p class="sub">
-    Answers quote matching passages from <code>public/knowledge</code> (.md/.txt).
-    Without a match, the built-in rule-based PyBot answers. No model or weights.
-  </p>
-  <div id="log"><span class="empty">Ask about information you added under public/knowledge.</span></div>
-  <form id="f">
-    <input id="q" placeholder="Message PyBot..." autocomplete="off" required>
-    <button id="send" type="submit">Send</button>
-    <button id="reset" class="ghost" type="button">Reset</button>
-  </form>
-</main>
-<script>
-  const log = document.getElementById('log');
-  const form = document.getElementById('f');
-  const input = document.getElementById('q');
-  const send = document.getElementById('send');
-
-  function add(text, cls, meta) {
-    const empty = log.querySelector('.empty');
-    if (empty) empty.remove();
-    const turn = document.createElement('div');
-    turn.className = 'turn ' + cls;
-    turn.textContent = text;
-    if (meta) {
-      const span = document.createElement('span');
-      span.className = 'meta';
-      span.textContent = meta;
-      turn.appendChild(span);
-    }
-    log.appendChild(turn);
-    turn.scrollIntoView({ block: 'end' });
-    return turn;
-  }
-
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    const message = input.value.trim();
-    if (!message) return;
-    input.value = '';
-    add(message, 'user');
-    send.disabled = true;
-    const pending = add('Thinking...', 'bot');
-    try {
-      const response = await fetch('/ask', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message }),
-      });
-      const body = await response.json();
-      pending.firstChild.textContent = body.reply || body.error || 'No reply';
-      pending.querySelector('.meta')?.remove();
-      const meta = document.createElement('span');
-      meta.className = 'meta';
-      const sourceLabel = body.sources && body.sources.length
-        ? 'sources: ' + body.sources.join(', ')
-        : (body.knowledge_found ? null : 'no knowledge-file match');
-      meta.textContent = [body.module ? 'module: ' + body.module : null, sourceLabel, body.ms + ' ms']
-        .filter(Boolean)
-        .join(' | ');
-      pending.appendChild(meta);
-    } catch (error) {
-      pending.firstChild.textContent = 'Request failed: ' + error.message;
-    } finally {
-      send.disabled = false;
-      input.focus();
-    }
-  });
-
-  document.getElementById('reset').addEventListener('click', async () => {
-    await fetch('/reset', { method: 'POST' });
-    log.innerHTML = '<span class="empty">Conversation cleared.</span>';
-    input.focus();
-  });
-
-  input.focus();
-</script>
-</body>
-</html>
-"""
+PAGE = (Path(__file__).resolve().parent / "public" / "index.html").read_text(encoding="utf-8")
 
 
 class Handler(BaseHTTPRequestHandler):

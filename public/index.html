@@ -1,0 +1,1013 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0b1020" />
+    <title>PyBot Demo | Local Knowledge Chat</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family:
+          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+          "Segoe UI", sans-serif;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        --page: #090d18;
+        --panel: #101725;
+        --panel-raised: #151f30;
+        --border: #263248;
+        --muted: #9aa8bd;
+        --text: #edf3fa;
+        --accent: #73e0bd;
+        --accent-strong: #20bb91;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        min-block-size: 100vh;
+        min-block-size: 100dvh;
+        margin: 0;
+        padding-block: max(1rem, env(safe-area-inset-top, 0px))
+          max(1rem, env(safe-area-inset-bottom, 0px));
+        padding-inline: max(1rem, env(safe-area-inset-left, 0px))
+          max(1rem, env(safe-area-inset-right, 0px));
+        background:
+          radial-gradient(ellipse at 18% 0%, #173c3d 0, transparent 34rem),
+          radial-gradient(ellipse at 100% 100%, #202345 0, transparent 36rem),
+          var(--page);
+        color: var(--text);
+        font-size: 1rem;
+        line-height: 1.55;
+      }
+
+      button,
+      input {
+        font: inherit;
+      }
+
+      button {
+        color: inherit;
+      }
+
+      button:focus-visible,
+      input:focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 3px;
+      }
+
+      .app-shell {
+        display: flex;
+        flex-direction: column;
+        inline-size: min(100%, 1200px);
+        min-block-size: min(880px, calc(100dvh - 2rem));
+        margin-inline: auto;
+        border: 1px solid #ffffff16;
+        border-radius: 1.5rem;
+        background: #0e1420ed;
+        box-shadow: 0 2rem 7rem #0008;
+        backdrop-filter: blur(18px);
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        min-block-size: 5.25rem;
+        padding: 1rem clamp(1.25rem, 4vw, 2.5rem);
+        border-block-end: 1px solid #ffffff12;
+      }
+
+      .brand,
+      .brand-copy,
+      .topbar-actions,
+      .knowledge-status,
+      .panel-heading,
+      .panel-label,
+      .form-row,
+      .form-help,
+      .message,
+      .message-heading,
+      .source-list,
+      .trust-item {
+        display: flex;
+        align-items: center;
+      }
+
+      .brand {
+        min-inline-size: 0;
+        gap: 0.8rem;
+        color: inherit;
+        text-decoration: none;
+      }
+
+      .brand-mark {
+        display: grid;
+        flex: 0 0 2.6rem;
+        inline-size: 2.6rem;
+        block-size: 2.6rem;
+        place-items: center;
+        border: 1px solid #73e0bd50;
+        border-radius: 0.9rem;
+        background: linear-gradient(145deg, #73e0bd2a, #73e0bd08);
+        color: var(--accent);
+        font-size: 1.1rem;
+        font-weight: 800;
+      }
+
+      .brand-copy {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 0;
+        min-inline-size: 0;
+      }
+
+      .brand-name {
+        font-size: 0.97rem;
+        font-weight: 700;
+        letter-spacing: 0.01em;
+      }
+
+      .brand-caption {
+        color: var(--muted);
+        font-size: 0.76rem;
+      }
+
+      .topbar-actions {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 0.75rem;
+      }
+
+      .knowledge-status {
+        min-block-size: 2.75rem;
+        gap: 0.55rem;
+        padding: 0.5rem 0.85rem;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: #ffffff05;
+        color: #d3deec;
+        font-size: 0.82rem;
+      }
+
+      .status-dot {
+        inline-size: 0.5rem;
+        block-size: 0.5rem;
+        border-radius: 50%;
+        background: var(--accent);
+        box-shadow: 0 0 0 0.25rem #73e0bd16;
+      }
+
+      .reset-button {
+        min-inline-size: 2.75rem;
+        min-block-size: 2.75rem;
+        padding: 0.6rem 0.9rem;
+        border: 1px solid transparent;
+        border-radius: 0.8rem;
+        background: transparent;
+        color: var(--muted);
+        cursor: pointer;
+      }
+
+      .reset-button:hover:not(:disabled) {
+        border-color: var(--border);
+        background: #ffffff08;
+        color: var(--text);
+      }
+
+      .reset-button:disabled,
+      .suggestion:disabled,
+      .send-button:disabled {
+        cursor: wait;
+        opacity: 0.55;
+      }
+
+      .layout {
+        display: grid;
+        flex: 1;
+        grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+        gap: clamp(1.5rem, 4vw, 4rem);
+        align-items: stretch;
+        padding: clamp(1.5rem, 4vw, 3.25rem);
+      }
+
+      .intro {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        min-inline-size: 0;
+        padding-block: 1rem;
+      }
+
+      .eyebrow,
+      .panel-kicker {
+        margin: 0;
+        color: var(--accent);
+        font-size: 0.73rem;
+        font-weight: 750;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+
+      h1 {
+        max-inline-size: 11ch;
+        margin: 1rem 0;
+        font-size: clamp(2.5rem, 5vw, 4.4rem);
+        font-weight: 720;
+        letter-spacing: -0.065em;
+        line-height: 1.03;
+        text-wrap: balance;
+      }
+
+      h1 span {
+        color: var(--accent);
+      }
+
+      .intro-copy {
+        max-inline-size: 36rem;
+        margin: 0;
+        color: #b0bdcf;
+        font-size: clamp(1rem, 1.2vw, 1.1rem);
+        text-wrap: pretty;
+      }
+
+      code {
+        color: #c1f3e5;
+        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+        font-size: 0.92em;
+      }
+
+      .trust-list {
+        display: grid;
+        gap: 0.9rem;
+        margin-block-start: 2rem;
+      }
+
+      .trust-item {
+        align-items: flex-start;
+        gap: 0.85rem;
+        color: #d0d9e7;
+        font-size: 0.9rem;
+      }
+
+      .trust-icon {
+        display: grid;
+        flex: 0 0 1.65rem;
+        inline-size: 1.65rem;
+        block-size: 1.65rem;
+        place-items: center;
+        border-radius: 0.55rem;
+        background: #73e0bd12;
+        color: var(--accent);
+        font-size: 0.8rem;
+        font-weight: 800;
+      }
+
+      .trust-item strong {
+        display: block;
+        color: var(--text);
+        font-size: 0.88rem;
+      }
+
+      .trust-item span:last-child {
+        color: var(--muted);
+        font-size: 0.8rem;
+      }
+
+      .chat-panel {
+        display: grid;
+        grid-template-rows: auto minmax(15rem, 1fr) auto;
+        min-inline-size: 0;
+        min-block-size: 38rem;
+        border: 1px solid var(--border);
+        border-radius: 1.25rem;
+        background: linear-gradient(155deg, #151e2d, #0d1420 72%);
+        box-shadow: 0 1.25rem 3rem #0003;
+      }
+
+      .panel-heading {
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 1.2rem 1.3rem;
+        border-block-end: 1px solid #ffffff12;
+      }
+
+      .panel-label {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 0.15rem;
+      }
+
+      .panel-kicker {
+        color: var(--muted);
+        font-size: 0.65rem;
+      }
+
+      h2 {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 650;
+      }
+
+      .local-badge {
+        padding: 0.35rem 0.6rem;
+        border: 1px solid #73e0bd35;
+        border-radius: 999px;
+        background: #73e0bd0e;
+        color: var(--accent);
+        font-size: 0.7rem;
+        font-weight: 650;
+        white-space: nowrap;
+      }
+
+      #log {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        min-block-size: 15rem;
+        max-block-size: min(56vh, 42rem);
+        overflow: auto;
+        padding: 1.25rem;
+        overscroll-behavior: contain;
+        scroll-behavior: smooth;
+        scrollbar-color: #42516a transparent;
+        scrollbar-width: thin;
+      }
+
+      .welcome {
+        display: grid;
+        flex: 1;
+        align-content: center;
+        justify-items: center;
+        min-block-size: 14rem;
+        padding: 1.5rem;
+        border: 1px dashed #34435b;
+        border-radius: 1rem;
+        background: #ffffff03;
+        text-align: center;
+      }
+
+      .welcome-mark {
+        display: grid;
+        inline-size: 3rem;
+        block-size: 3rem;
+        margin-block-end: 0.9rem;
+        place-items: center;
+        border: 1px solid #73e0bd32;
+        border-radius: 1rem;
+        background: #73e0bd10;
+        color: var(--accent);
+        font-size: 1.25rem;
+      }
+
+      .welcome h3 {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 650;
+      }
+
+      .welcome p {
+        max-inline-size: 28rem;
+        margin: 0.45rem 0 1rem;
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+
+      .suggestions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.5rem;
+      }
+
+      .suggestion {
+        min-block-size: 2.75rem;
+        padding: 0.55rem 0.75rem;
+        border: 1px solid var(--border);
+        border-radius: 0.7rem;
+        background: #151f30;
+        color: #d9e4f0;
+        cursor: pointer;
+        font-size: 0.8rem;
+        text-align: start;
+      }
+
+      .suggestion:hover:not(:disabled) {
+        border-color: #73e0bd77;
+        background: #73e0bd0c;
+      }
+
+      .message {
+        align-items: flex-start;
+        gap: 0.75rem;
+        max-inline-size: 100%;
+      }
+
+      .message.user {
+        align-self: flex-end;
+        flex-direction: row-reverse;
+      }
+
+      .message-avatar {
+        display: grid;
+        flex: 0 0 2rem;
+        inline-size: 2rem;
+        block-size: 2rem;
+        place-items: center;
+        border: 1px solid #ffffff18;
+        border-radius: 0.7rem;
+        background: #1c293c;
+        color: #c8d6e8;
+        font-size: 0.72rem;
+        font-weight: 750;
+      }
+
+      .message.assistant .message-avatar {
+        border-color: #73e0bd35;
+        background: #73e0bd12;
+        color: var(--accent);
+      }
+
+      .message-content {
+        min-inline-size: 0;
+        max-inline-size: min(88%, 38rem);
+        padding: 0.8rem 0.95rem;
+        border: 1px solid #ffffff12;
+        border-radius: 0.3rem 1rem 1rem 1rem;
+        background: #172235;
+      }
+
+      .message.user .message-content {
+        border-color: #4368b8;
+        border-radius: 1rem 0.3rem 1rem 1rem;
+        background: #24427b;
+      }
+
+      .message.error .message-content {
+        border-color: #a65360;
+        background: #381d29;
+      }
+
+      .message-heading {
+        justify-content: space-between;
+        gap: 1rem;
+        margin-block-end: 0.35rem;
+        color: #b5c3d6;
+        font-size: 0.68rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+
+      .message-text {
+        margin: 0;
+        color: #edf3fa;
+        overflow-wrap: break-word;
+        white-space: pre-wrap;
+      }
+
+      .message-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+        margin-block-start: 0.7rem;
+      }
+
+      .source-tag {
+        display: inline-flex;
+        align-items: center;
+        min-block-size: 1.65rem;
+        padding: 0.2rem 0.5rem;
+        border: 1px solid #73e0bd2b;
+        border-radius: 999px;
+        background: #73e0bd0d;
+        color: #a7e9d5;
+        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+        font-size: 0.68rem;
+        overflow-wrap: anywhere;
+      }
+
+      .pending .message-text::after {
+        display: inline-block;
+        inline-size: 0.35rem;
+        block-size: 0.35rem;
+        margin-inline-start: 0.4rem;
+        border-radius: 50%;
+        background: var(--accent);
+        content: "";
+        animation: pulse 1s ease-in-out infinite alternate;
+      }
+
+      @keyframes pulse {
+        to {
+          opacity: 0.25;
+          transform: scale(0.65);
+        }
+      }
+
+      .composer {
+        padding: 1rem 1.1rem 1.05rem;
+        border-block-start: 1px solid #ffffff12;
+        background: #0d1420;
+        border-radius: 0 0 1.25rem 1.25rem;
+      }
+
+      .composer label {
+        display: block;
+        margin-block-end: 0.45rem;
+        color: #cfdae8;
+        font-size: 0.78rem;
+        font-weight: 650;
+      }
+
+      .form-row {
+        gap: 0.55rem;
+      }
+
+      .form-row input {
+        flex: 1;
+        min-inline-size: 0;
+        min-block-size: 3rem;
+        padding: 0.75rem 0.9rem;
+        border: 1px solid #34425a;
+        border-radius: 0.8rem;
+        background: #101a2a;
+        color: var(--text);
+      }
+
+      .form-row input::placeholder {
+        color: #8290a5;
+      }
+
+      .form-row input:focus-visible {
+        border-color: var(--accent);
+      }
+
+      .send-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        min-inline-size: 5.4rem;
+        min-block-size: 3rem;
+        padding: 0.65rem 0.9rem;
+        border: 1px solid #73e0bd;
+        border-radius: 0.8rem;
+        background: var(--accent);
+        color: #08251d;
+        cursor: pointer;
+        font-size: 0.86rem;
+        font-weight: 750;
+      }
+
+      .send-button:hover:not(:disabled) {
+        background: #a0f1d7;
+      }
+
+      .form-help {
+        justify-content: space-between;
+        gap: 1rem;
+        margin-block-start: 0.55rem;
+        color: #8795aa;
+        font-size: 0.7rem;
+      }
+
+      .page-footer {
+        padding: 0 1.5rem 1rem;
+        color: #718099;
+        font-size: 0.72rem;
+        text-align: center;
+      }
+
+      @media (max-width: 840px) {
+        .app-shell {
+          min-block-size: calc(100dvh - 2rem);
+        }
+
+        .layout {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 1.25rem;
+          padding: clamp(1rem, 4vw, 2rem);
+        }
+
+        .intro {
+          padding-block: 0.5rem;
+        }
+
+        h1 {
+          max-inline-size: 18ch;
+          margin-block: 0.65rem;
+          font-size: clamp(2.2rem, 9vw, 3.4rem);
+        }
+
+        .trust-list {
+          grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+          gap: 0.6rem 1rem;
+          margin-block-start: 1rem;
+        }
+
+        .chat-panel {
+          min-block-size: 34rem;
+        }
+      }
+
+      @media (max-width: 520px) {
+        body {
+          padding: 0;
+        }
+
+        .app-shell {
+          min-block-size: 100vh;
+          min-block-size: 100dvh;
+          border: 0;
+          border-radius: 0;
+        }
+
+        .topbar {
+          align-items: flex-start;
+          gap: 0.6rem;
+          padding: 0.85rem 1rem;
+        }
+
+        .brand {
+          gap: 0.55rem;
+        }
+
+        .brand-mark {
+          flex-basis: 2.25rem;
+          inline-size: 2.25rem;
+          block-size: 2.25rem;
+          border-radius: 0.75rem;
+        }
+
+        .brand-caption {
+          font-size: 0.68rem;
+        }
+
+        .topbar-actions {
+          gap: 0.35rem;
+        }
+
+        .knowledge-status {
+          min-block-size: 2.4rem;
+          padding-inline: 0.6rem;
+          font-size: 0.7rem;
+        }
+
+        .reset-button {
+          min-inline-size: 2.4rem;
+          min-block-size: 2.4rem;
+          padding-inline: 0.55rem;
+          font-size: 0.76rem;
+        }
+
+        .layout {
+          gap: 1rem;
+          padding: 1.15rem 1rem 1rem;
+        }
+
+        .intro-copy {
+          font-size: 0.92rem;
+        }
+
+        .trust-list {
+          display: none;
+        }
+
+        .chat-panel {
+          min-block-size: 34rem;
+          border-radius: 1rem;
+        }
+
+        .panel-heading {
+          padding: 0.9rem 1rem;
+        }
+
+        #log {
+          min-block-size: 14rem;
+          max-block-size: 48vh;
+          padding: 0.85rem;
+        }
+
+        .message-content {
+          max-inline-size: 88%;
+          padding: 0.7rem 0.8rem;
+        }
+
+        .composer {
+          padding: 0.85rem;
+        }
+
+        .send-button {
+          min-inline-size: 3rem;
+          padding-inline: 0.75rem;
+        }
+
+        .page-footer {
+          padding-block: 0 0.85rem;
+        }
+      }
+
+      @media (pointer: coarse) {
+        button {
+          min-block-size: 2.75rem;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          scroll-behavior: auto !important;
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="PyBot Demo home">
+          <span class="brand-mark" aria-hidden="true">P</span>
+          <span class="brand-copy">
+            <span class="brand-name">PyBot Demo</span>
+            <span class="brand-caption">A local knowledge assistant</span>
+          </span>
+        </a>
+        <div class="topbar-actions">
+          <div class="knowledge-status">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="knowledge-status">Checking files…</span>
+          </div>
+          <button id="reset" class="reset-button" type="button">Clear chat</button>
+        </div>
+      </header>
+
+      <main class="layout">
+        <section class="intro" aria-labelledby="page-title">
+          <p class="eyebrow">Private by default · local demo</p>
+          <h1 id="page-title">Ask your files.<br /><span>See the source.</span></h1>
+          <p class="intro-copy">
+            Add Markdown or text notes to <code>public/knowledge</code>. PyBot
+            finds matching passages and shows where they came from. No model,
+            cloud service, or document upload.
+          </p>
+          <div class="trust-list" aria-label="How this demo works">
+            <div class="trust-item">
+              <span class="trust-icon" aria-hidden="true">01</span>
+              <span><strong>Your files stay local</strong><span>Knowledge is read from this folder.</span></span>
+            </div>
+            <div class="trust-item">
+              <span class="trust-icon" aria-hidden="true">02</span>
+              <span><strong>Answers show their source</strong><span>Matched passages include a file path.</span></span>
+            </div>
+            <div class="trust-item">
+              <span class="trust-icon" aria-hidden="true">03</span>
+              <span><strong>Simple, predictable search</strong><span>Keyword matching; no generated claims.</span></span>
+            </div>
+          </div>
+        </section>
+
+        <section class="chat-panel" aria-labelledby="conversation-title">
+          <div class="panel-heading">
+            <div class="panel-label">
+              <p class="panel-kicker">Knowledge chat</p>
+              <h2 id="conversation-title">Conversation</h2>
+            </div>
+            <span class="local-badge">Local only</span>
+          </div>
+
+          <div id="log" role="log" aria-label="Conversation" aria-busy="false">
+            <div id="welcome" class="welcome">
+              <div class="welcome-mark" aria-hidden="true">✦</div>
+              <h3>Start with your knowledge files</h3>
+              <p>
+                Ask about a detail in your notes. Replies quote matching text
+                and list the source file.
+              </p>
+              <div class="suggestions" aria-label="Example questions">
+                <button
+                  class="suggestion"
+                  type="button"
+                  data-prompt="What are the demo support hours?"
+                >
+                  What are the demo support hours?
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <form id="f" class="composer">
+            <label for="q">Ask a question</label>
+            <div class="form-row">
+              <input
+                id="q"
+                name="message"
+                type="text"
+                placeholder="Ask something from your files…"
+                autocomplete="off"
+                maxlength="2000"
+                enterkeyhint="send"
+                required
+                aria-describedby="composer-help"
+              />
+              <button id="send" class="send-button" type="submit">
+                <span class="send-label">Send</span>
+                <span aria-hidden="true">↗</span>
+              </button>
+            </div>
+            <div class="form-help" id="composer-help">
+              <span>Enter to send · answers quote matching passages</span>
+              <span id="character-count">0/2000</span>
+            </div>
+          </form>
+        </section>
+      </main>
+
+      <footer class="page-footer">
+        No matching file? The built-in rule-based PyBot may answer without your
+        knowledge context.
+      </footer>
+    </div>
+
+    <script>
+      const log = document.getElementById("log");
+      const form = document.getElementById("f");
+      const input = document.getElementById("q");
+      const send = document.getElementById("send");
+      const reset = document.getElementById("reset");
+      const knowledgeStatus = document.getElementById("knowledge-status");
+      const characterCount = document.getElementById("character-count");
+      const welcomeTemplate = document.getElementById("welcome").cloneNode(true);
+
+      function scrollToLatest() {
+        log.scrollTop = log.scrollHeight;
+      }
+
+      function addMessage(text, role, sources = [], pending = false) {
+        document.getElementById("welcome")?.remove();
+
+        const message = document.createElement("article");
+        message.className = `message ${role}${pending ? " pending" : ""}`;
+
+        const avatar = document.createElement("span");
+        avatar.className = "message-avatar";
+        avatar.setAttribute("aria-hidden", "true");
+        avatar.textContent = role === "user" ? "YOU" : "P";
+
+        const content = document.createElement("div");
+        content.className = "message-content";
+
+        const heading = document.createElement("div");
+        heading.className = "message-heading";
+        heading.textContent = role === "user" ? "You" : "PyBot";
+
+        const textNode = document.createElement("p");
+        textNode.className = "message-text";
+        textNode.textContent = text;
+
+        content.append(heading, textNode);
+        if (sources.length) {
+          const sourceList = document.createElement("div");
+          sourceList.className = "message-meta";
+          sourceList.setAttribute("aria-label", "Answer sources");
+          for (const source of sources) {
+            const tag = document.createElement("span");
+            tag.className = "source-tag";
+            tag.textContent = source;
+            sourceList.append(tag);
+          }
+          content.append(sourceList);
+        }
+
+        message.append(avatar, content);
+        log.append(message);
+        scrollToLatest();
+        return { message, textNode, content };
+      }
+
+      function setSuggestionsDisabled(disabled) {
+        for (const button of log.querySelectorAll("[data-prompt]")) {
+          button.disabled = disabled;
+        }
+      }
+
+      log.addEventListener("click", (event) => {
+        if (!(event.target instanceof Element)) return;
+        const button = event.target.closest("[data-prompt]");
+        if (!button || button.disabled) return;
+        input.value = button.dataset.prompt || "";
+        characterCount.textContent = `${input.value.length}/${input.maxLength}`;
+        form.requestSubmit();
+      });
+
+      async function refreshKnowledgeStatus() {
+        try {
+          const response = await fetch("/health", { cache: "no-store" });
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const status = await response.json();
+          const count = Number.isInteger(status.knowledge_files)
+            ? status.knowledge_files
+            : 0;
+          knowledgeStatus.textContent = `${count} knowledge ${count === 1 ? "file" : "files"}`;
+        } catch {
+          knowledgeStatus.textContent = "File status unavailable";
+        }
+      }
+
+      input.addEventListener("input", () => {
+        characterCount.textContent = `${input.value.length}/${input.maxLength}`;
+      });
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const message = input.value.trim();
+        if (!message || send.disabled) return;
+
+        input.value = "";
+        characterCount.textContent = `0/${input.maxLength}`;
+        addMessage(message, "user");
+        send.disabled = true;
+        reset.disabled = true;
+        setSuggestionsDisabled(true);
+        log.setAttribute("aria-busy", "true");
+        const pending = addMessage("Searching your local files…", "assistant", [], true);
+
+        try {
+          const response = await fetch("/ask", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ message }),
+          });
+          const body = await response.json();
+          if (!response.ok) {
+            throw new Error(body.error || `Request failed (${response.status})`);
+          }
+          if (typeof body.reply !== "string") {
+            throw new Error("The server returned an invalid answer.");
+          }
+
+          pending.message.classList.remove("pending");
+          pending.textNode.textContent = body.reply;
+          if (Array.isArray(body.sources) && body.sources.length) {
+            const sources = document.createElement("div");
+            sources.className = "message-meta";
+            sources.setAttribute("aria-label", "Answer sources");
+            for (const source of body.sources) {
+              const tag = document.createElement("span");
+              tag.className = "source-tag";
+              tag.textContent = source;
+              sources.append(tag);
+            }
+            pending.content.append(sources);
+          } else {
+            const note = document.createElement("span");
+            note.className = "source-tag";
+            note.textContent = "No knowledge-file match";
+            const meta = document.createElement("div");
+            meta.className = "message-meta";
+            meta.append(note);
+            pending.content.append(meta);
+          }
+          scrollToLatest();
+          await refreshKnowledgeStatus();
+        } catch (error) {
+          pending.message.classList.remove("pending");
+          pending.textNode.textContent =
+            error instanceof Error ? error.message : "The request failed.";
+          pending.message.classList.add("error");
+        } finally {
+          log.setAttribute("aria-busy", "false");
+          send.disabled = false;
+          reset.disabled = false;
+          setSuggestionsDisabled(false);
+          input.focus();
+        }
+      });
+
+      reset.addEventListener("click", async () => {
+        reset.disabled = true;
+        try {
+          const response = await fetch("/reset", { method: "POST" });
+          if (!response.ok) throw new Error(`Could not clear chat (${response.status}).`);
+          log.replaceChildren(welcomeTemplate.cloneNode(true));
+        } catch (error) {
+          addMessage(
+            error instanceof Error ? error.message : "Could not clear the conversation.",
+            "assistant",
+          );
+        } finally {
+          reset.disabled = false;
+        }
+      });
+
+      refreshKnowledgeStatus();
+    </script>
+  </body>
+</html>

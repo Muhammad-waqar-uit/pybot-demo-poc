@@ -23,6 +23,12 @@ docker compose up --build -d
 Follow logs with `docker compose logs -f pybot`; stop the app with
 `docker compose down`.
 
+## Demo interface
+
+The responsive chat page includes an example question, a live count of available
+knowledge files, source paths on matched answers, and a clear-chat control.
+Questions can be submitted from the keyboard or the Send button.
+
 ## Add your own information
 
 Put `.md` or `.txt` files under `public/knowledge/`. The chat searches those
