@@ -1,0 +1,22 @@
+name: pybot-demo-poc
+
+services:
+  pybot:
+    build: .
+    image: pybot-demo-poc:local
+    container_name: pybot-demo-poc
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:${PYBOT_HOST_PORT:-8090}:8000'
+    volumes:
+      - ./public:/app/public:ro
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"
+      interval: 20s
+      timeout: 5s
+      start_period: 90s
+      retries: 3
